@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+  <meta name="description" content="Gerador de QR Code 100% local — nenhum dado é enviado a servidores."/>
+  <meta name="theme-color" content="#f0f4ff" media="(prefers-color-scheme: light)"/>
+  <meta name="theme-color" content="#0b0d1a"  media="(prefers-color-scheme: dark)"/>
+  <title>QR Gerador</title>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js" crossorigin="anonymous"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet"/>
+
+  <link href="./css/style.css" rel="stylesheet"/>
+</head>
+
+<body>
+
+  <!-- Barra decorativa de topo -->
+  <aside class="topbar" aria-hidden="true"></aside>
+
+  <!-- Botão de alternância de tema -->
+  <button type="button" id="theme-toggle" class="btn-theme" aria-label="Ativar tema escuro">🌙</button>
+
+  <!-- ─────────────────────────────────────
+       CONTEÚDO PRINCIPAL
+  ───────────────────────────────────── -->
+  <main class="page-wrapper" id="app">
+
+    <!-- Cabeçalho -->
+    <header class="page-header anim-fade-1">
+      <p class="page-header__badges" aria-hidden="true">
+        <span class="badge">Ferramenta</span>
+        <span class="badge badge--accent">v3.0</span>
+        <span class="badge badge--teal">Local</span>
+      </p>
+      <h1 class="page-header__title">
+        Gerador de
+        <span class="page-header__title-highlight">QR Code</span>
+      </h1>
+      <p class="page-header__desc">
+        Digite qualquer texto ou URL e gere instantaneamente.
+      </p>
+    </header>
+
+    <!-- Grid: QR (esq) | Formulário (dir) -->
+    <div class="two-col">
+
+      <!-- Coluna QR -->
+      <aside class="col-qr anim-fade-2" aria-label="Visualização do QR Code">
+        <article class="card qr-card">
+
+          <figure class="qr-stage" id="qr-stage" aria-label="QR Code gerado">
+            <span class="qr-stage__corner qr-stage__corner--tl" aria-hidden="true"></span>
+            <span class="qr-stage__corner qr-stage__corner--tr" aria-hidden="true"></span>
+            <span class="qr-stage__corner qr-stage__corner--bl" aria-hidden="true"></span>
+            <span class="qr-stage__corner qr-stage__corner--br" aria-hidden="true"></span>
+            <span class="qr-stage__scan-line"                   aria-hidden="true"></span>
+
+            <p class="qr-stage__placeholder" id="qr-placeholder" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5"
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3"  y="3"  width="7" height="7" rx="1"/>
+                <rect x="14" y="3"  width="7" height="7" rx="1"/>
+                <rect x="3"  y="14" width="7" height="7" rx="1"/>
+                <rect x="14" y="14" width="3" height="3" rx=".5"/>
+                <rect x="18" y="14" width="3" height="3" rx=".5"/>
+                <rect x="14" y="18" width="3" height="3" rx=".5"/>
+                <rect x="18" y="18" width="3" height="3" rx=".5"/>
+              </svg>
+              <span>Seu QR Code<br>aparecerá aqui</span>
+            </p>
+
+            <canvas id="qr-canvas" class="qr-canvas" role="img" aria-label="QR Code gerado"></canvas>
+            <figcaption class="sr-only">QR Code gerado com sucesso.</figcaption>
+          </figure>
+
+          <output id="qr-label" for="qr-input" class="qr-card__label" aria-live="polite"></output>
+
+          <menu id="qr-actions" class="qr-card__actions qr-card__actions--hidden" style="list-style:none;">
+            <li>
+              <button type="button" id="btn-download" class="btn btn--dark" style="width:100%;"
+                aria-label="Baixar QR Code como PNG">↓ Baixar</button>
+            </li>
+            <li>
+              <button type="button" id="btn-copy" class="btn btn--ghost" style="width:100%;"
+                aria-label="Copiar QR Code para a área de transferência">⎘ Copiar</button>
+            </li>
+          </menu>
+
+        </article>
+      </aside>
+
+      <!-- Coluna formulário -->
+      <section class="col-form anim-fade-3" aria-labelledby="form-heading">
+        <h2 id="form-heading" class="sr-only">Configurações do QR Code</h2>
+
+        <form id="qr-form" novalidate class="card">
+
+          <!-- Texto / URL -->
+          <fieldset style="border:0;">
+            <legend class="label">Seu texto / URL</legend>
+            <p style="position:relative;">
+              <textarea
+                id="qr-input"
+                name="qr-text"
+                rows="4"
+                placeholder="Ex: https://seusite.com.br"
+                class="field"
+                aria-required="true"
+                aria-describedby="char-count input-error"
+                autocomplete="off"
+                spellcheck="false"
+                inputmode="url"
+              ></textarea>
+              <output id="char-count" for="qr-input" class="char-counter" aria-live="polite">0 / 500</output>
+            </p>
+            <p id="input-error" role="alert" aria-live="assertive" class="error-msg hidden">
+              ⚠ Insira um texto antes de gerar.
+            </p>
+          </fieldset>
+
+          <hr class="divider"/>
+
+          <!-- Opções: Tamanho + Cores -->
+          <fieldset style="border:0;">
+            <legend class="sr-only">Opções visuais</legend>
+            <div class="options-grid">
+
+              <div class="options-grid__col">
+                <label for="qr-size" class="label">Tamanho</label>
+                <select id="qr-size" name="qr-size" class="field">
+                  <option value="128">Pequeno — 128px</option>
+                  <option value="200" selected>Médio — 200px</option>
+                  <option value="300">Grande — 300px</option>
+                  <option value="400">Extra — 400px</option>
+                </select>
+              </div>
+
+              <div class="options-grid__col">
+                <span class="label" aria-hidden="true">Cores</span>
+                <div class="color-pair" role="group" aria-label="Cores do QR Code">
+                  <label class="color-pair__item">
+                    <span class="label" style="font-size:.6rem; margin-bottom:0;" aria-hidden="true">Módulos</span>
+                    <span class="sr-only">Cor dos módulos</span>
+                    <input type="color" id="qr-dark"  name="qr-dark"  value="#16213e" class="field"/>
+                  </label>
+                  <label class="color-pair__item">
+                    <span class="label" style="font-size:.6rem; margin-bottom:0;" aria-hidden="true">Fundo</span>
+                    <span class="sr-only">Cor de fundo</span>
+                    <input type="color" id="qr-light" name="qr-light" value="#ffffff" class="field"/>
+                  </label>
+                </div>
+              </div>
+
+            </div>
+          </fieldset>
+
+          <button type="submit" id="gen-btn" class="btn btn--primary"
+            aria-label="Gerar QR Code com o texto informado">
+            ▶ Gerar QR Code
+          </button>
+
+        </form>
+
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ─────────────────────────────────────
+       RODAPÉ
+  ───────────────────────────────────── -->
+  <footer class="page-footer">
+    <span class="page-footer__line">🔒 100% local — nenhum dado é enviado a servidores.</span>
+    <span class="page-footer__line page-footer__author">by Andre Maurell — 2026</span>
+  </footer>
+
+  <!-- Toast de feedback -->
+  <p id="toast" role="status" class="toast" aria-live="polite" aria-atomic="true">✓ Copiado!</p>
+
+  <!-- ─────────────────────────────────────
+       JAVASCRIPT
+       Organização:
+         CONFIG      — constantes e seletores de DOM em um único lugar
+         Classes     — uma responsabilidade por classe (SRP)
+         bootstrap() — monta o grafo de dependências (DIP)
+  ───────────────────────────────────── -->
+    <script src="./js/config.js"></script>
+  <script src="./js/InputSanitizer.js"></script>
+  <script src="./js/QRCodeRenderer.js"></script>
+  <script src="./js/ToastNotifier.js"></script>
+  <script src="./js/FormReader.js"></script>
+  <script src="./js/ResultView.js"></script>
+  <script src="./js/QRExporter.js"></script>
+  <script src="./js/ThemeManager.js"></script>
+  <script src="./js/QRGeneratorApp.js"></script>
+  <script src="./js/main.js"></script>
+</body>
+</html>
